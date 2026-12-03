@@ -1191,7 +1191,7 @@
       "path": "agents/implementer",
       "displayName": "Implementer",
       "description": "Code implementation agent that writes, modifies, and refactors code based on plans, specs, or direct instructions.",
-      "version": "1.9.7",
+      "version": "1.9.8",
       "maturity": "experimental",
       "categories": [
         "coding",
@@ -1332,7 +1332,7 @@
       "path": "agents/reviewer",
       "displayName": "Reviewer",
       "description": "Code review agent that performs structured, severity-graded reviews on PRs, diffs, and code changes.",
-      "version": "2.6.9",
+      "version": "2.6.10",
       "maturity": "experimental",
       "categories": [
         "review",
@@ -1707,5 +1707,5 @@
       "hooks": []
     }
   ],
-  "generatedAt": "2026-11-21T13:31:45.538Z"
+  "generatedAt": "2026-12-03T13:09:36.952Z"
 }
