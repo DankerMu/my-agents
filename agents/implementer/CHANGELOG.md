@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.9.8] - 2026-12-03
+
+### Changed
+
+- omp 投影模型链改为 `sub-omp/k3.1-pro:max`(主),`openai-codex/gpt-6.2-astra:high`(副);不再使用 `openai-codex/gpt-6.2-sol:xhigh` 和 `sub-gpt/deepseek-flash-guan:max`。
+
 ## [1.9.7] - 2026-11-21
 
 ### Changed

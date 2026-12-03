@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.6.10] - 2026-12-03
+
+### Changed
+
+- omp 投影的副模型从 `openai-codex/gpt-6-astra:high` 改为 `openai-codex/gpt-6.2-astra:high`,主模型 `sub-omp/k3.1-pro:max` 不变。
+
 ## [2.6.9] - 2026-11-07
 
 ### Changed
