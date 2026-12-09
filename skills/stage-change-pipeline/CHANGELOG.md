@@ -5,6 +5,12 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.20.2] - 2026-12-09
+
+### Changed
+
+- 三个 workflow 脚本的全部 `agent()` 调用显式固定模型，不再随启动会话的模型漂移（`full-pipeline` 9 处、`review-loop` 4 处、`issue-alignment` 4 处）。按角色映射：reviewer（三路审核、完成自审、对齐审核及其重试）= `opus[1m]`；implementer（修复、建 issue、对齐修复）= `fable[1m]`；verifier（修复验证、对齐验证）= `opus[1m]`。每个脚本顶部一份 `MODELS` 常量（三份需保持同步，已加 keep-in-sync 注释），改档只动这一行。
+
 ## [0.20.1] - 2026-09-14
 
 ### Changed
