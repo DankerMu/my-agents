@@ -111,6 +111,14 @@ const grillGateBlock =
 // Count of subagent (agent()) invocations across the whole run — for the accountability log.
 let subagentCalls = 0;
 
+// Pinned subagent models, by role. Pinned so a run does not silently follow whatever
+// model the launching session happens to be on.
+// reviewer: Stage 3 review, completion self-audit, Stage 5.5 alignment review (they produce findings).
+// implementer: Stage 4 fix, Stage 5 issue creation, alignment fix (they write files / GitHub).
+// verifier: Stage 4.5 fix verification, alignment verification (they adjudicate a given list).
+// NOTE: duplicated in review-loop.workflow.js and issue-alignment.workflow.js — keep in sync
+const MODELS = { reviewer: "opus[1m]", implementer: "fable[1m]", verifier: "opus[1m]" };
+
 // ── Schemas ─────────────────────────────────────────────────────
 
 // NOTE: duplicated in review-loop.workflow.js — keep in sync
@@ -330,7 +338,8 @@ const reviews = await parallel(
       agent(r.prompt, {
         label: `review:${r.key}`,
         phase: "Review",
-        schema: FINDINGS_SCHEMA
+        schema: FINDINGS_SCHEMA,
+        model: MODELS.reviewer
       })
   )
 );
@@ -392,7 +401,7 @@ ${findingsList}
 Edit the change files directly. Fix every finding — both P0 and P1 are blocking.
 The design documents, implementation plan, and Stage 1 acceptance criteria are an immutable oracle — never edit them to make a finding pass. Fix the change files only.
 After fixing, run: openspec status --change "${changeName}" — confirm 4/4 artifacts complete.`,
-      { label: `fix:round-${reviewRound}`, phase: "Fix" }
+      { label: `fix:round-${reviewRound}`, phase: "Fix", model: MODELS.implementer }
     );
 
     phase("Verify");
@@ -415,7 +424,8 @@ Rules:
       {
         label: `verify:round-${reviewRound}`,
         phase: "Verify",
-        schema: VERDICT_SCHEMA
+        schema: VERDICT_SCHEMA,
+        model: MODELS.verifier
       }
     );
 
@@ -496,7 +506,8 @@ Each gap needs: id (SA-1...), severity (P0/P1), title, evidence (quote the desig
       {
         label: `self-audit:round-${reviewRound}`,
         phase: "Verify",
-        schema: SELF_AUDIT_SCHEMA
+        schema: SELF_AUDIT_SCHEMA,
+        model: MODELS.reviewer
       }
     );
 
@@ -566,7 +577,8 @@ Return the Epic number and all sub-issue numbers as structured output.`,
   {
     label: "create-issues",
     phase: "Issue Creation",
-    schema: ISSUE_RESULT_SCHEMA
+    schema: ISSUE_RESULT_SCHEMA,
+    model: MODELS.implementer
   }
 );
 
@@ -616,20 +628,24 @@ Steps:
 Return structured gaps. Each gap needs: id (IA-1, IA-2...), severity (P0/P1), type, title, evidence (quote both the change artifact and the issue), fixDirection, affectedIssue (#number).
 Reject vague concerns — only concrete, anchored gaps with evidence from both sides.`;
 
+const alignReviewOpts = {
+  phase: "Alignment Review",
+  schema: ALIGNMENT_SCHEMA,
+  model: MODELS.reviewer
+};
+
 subagentCalls++;
 let alignReview = await agent(alignReviewPrompt, {
-  label: "review:alignment",
-  phase: "Alignment Review",
-  schema: ALIGNMENT_SCHEMA
+  ...alignReviewOpts,
+  label: "review:alignment"
 });
 
 if (!alignReview) {
   log("Alignment review returned null — retrying once");
   subagentCalls++;
   alignReview = await agent(alignReviewPrompt, {
-    label: "review:alignment-retry",
-    phase: "Alignment Review",
-    schema: ALIGNMENT_SCHEMA
+    ...alignReviewOpts,
+    label: "review:alignment-retry"
   });
 }
 
@@ -692,7 +708,11 @@ For each gap type, use gh CLI:
 
 The OpenSpec change artifacts, design documents, implementation plan, and Stage 1 acceptance criteria are an immutable oracle — never edit them to make an issue align. Fix the GitHub issues only.
 Both P0 and P1 are blocking — fix all of them.`,
-      { label: `align-fix:round-${alignRound}`, phase: "Alignment Fix" }
+      {
+        label: `align-fix:round-${alignRound}`,
+        phase: "Alignment Fix",
+        model: MODELS.implementer
+      }
     );
 
     phase("Alignment Verify");
@@ -716,7 +736,8 @@ Default to "unresolved". Only mark "resolved" if the issue content now matches t
       {
         label: `align-verify:round-${alignRound}`,
         phase: "Alignment Verify",
-        schema: ALIGN_VERIFY_SCHEMA
+        schema: ALIGN_VERIFY_SCHEMA,
+        model: MODELS.verifier
       }
     );
 

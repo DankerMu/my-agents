@@ -83,6 +83,11 @@ if (!changeName || !epicNumber) {
   return { verdict: "error", reason: "changeName or epicNumber is undefined" };
 }
 
+// Pinned subagent models, by role (reviewer: alignment review; implementer: fix;
+// verifier: fix verification).
+// NOTE: duplicated in full-pipeline.workflow.js and review-loop.workflow.js — keep in sync
+const MODELS = { reviewer: "opus[1m]", implementer: "fable[1m]", verifier: "opus[1m]" };
+
 // ── Review: Issue-Change Alignment ──────────────────────────────
 
 phase("Review");
@@ -110,19 +115,13 @@ Steps:
 Return structured gaps. Each gap needs: id (IA-1, IA-2...), severity (P0/P1), type, title, evidence (quote both the change artifact and the issue), fixDirection, affectedIssue (#number).
 Reject vague concerns — only concrete, anchored gaps with evidence from both sides.`;
 
-let review = await agent(reviewPrompt, {
-  label: "review:alignment",
-  phase: "Review",
-  schema: ALIGNMENT_SCHEMA
-});
+const reviewOpts = { phase: "Review", schema: ALIGNMENT_SCHEMA, model: MODELS.reviewer };
+
+let review = await agent(reviewPrompt, { ...reviewOpts, label: "review:alignment" });
 
 if (!review) {
   log("Alignment review returned null — retrying once");
-  review = await agent(reviewPrompt, {
-    label: "review:alignment-retry",
-    phase: "Review",
-    schema: ALIGNMENT_SCHEMA
-  });
+  review = await agent(reviewPrompt, { ...reviewOpts, label: "review:alignment-retry" });
 }
 
 if (!review) {
@@ -179,7 +178,7 @@ For each gap type, use gh CLI:
 
 The OpenSpec change artifacts, design documents, implementation plan, and Stage 1 acceptance criteria are an immutable oracle — never edit them to make an issue align. Fix the GitHub issues only.
 Both P0 and P1 are blocking — fix all of them.`,
-    { label: `fix:round-${round}`, phase: "Fix" }
+    { label: `fix:round-${round}`, phase: "Fix", model: MODELS.implementer }
   );
 
   // ── Verify ──
@@ -204,7 +203,8 @@ Default to "unresolved". Only mark "resolved" if the issue content now matches t
     {
       label: `verify:round-${round}`,
       phase: "Verify",
-      schema: VERIFY_SCHEMA
+      schema: VERIFY_SCHEMA,
+      model: MODELS.verifier
     }
   );
 

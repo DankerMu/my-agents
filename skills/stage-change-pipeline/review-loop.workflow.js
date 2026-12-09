@@ -112,6 +112,11 @@ if (!changeName) {
 // Count of subagent (agent()) invocations across the run — for the accountability log.
 let subagentCalls = 0;
 
+// Pinned subagent models, by role (reviewer: review + self-audit; implementer: fix;
+// verifier: fix verification).
+// NOTE: duplicated in full-pipeline.workflow.js and issue-alignment.workflow.js — keep in sync
+const MODELS = { reviewer: "opus[1m]", implementer: "fable[1m]", verifier: "opus[1m]" };
+
 // ── Stage 3: Three-Way Parallel Review ──────────────────────────
 
 phase("Review");
@@ -162,7 +167,8 @@ const reviews = await parallel(
       agent(r.prompt, {
         label: `review:${r.key}`,
         phase: "Review",
-        schema: FINDINGS_SCHEMA
+        schema: FINDINGS_SCHEMA,
+        model: MODELS.reviewer
       })
   )
 );
@@ -223,7 +229,7 @@ ${findingsList}
 Edit the change files directly. Fix every finding — both P0 and P1 are blocking.
 The design documents, implementation plan, and Stage 1 acceptance criteria are an immutable oracle — never edit them to make a finding pass. Fix the change files only.
 After fixing, run: openspec status --change "${changeName}" — confirm 4/4 artifacts complete.`,
-      { label: `fix:round-${round}`, phase: "Fix" }
+      { label: `fix:round-${round}`, phase: "Fix", model: MODELS.implementer }
     );
 
     // ── Stage 4.5: Independent Verify ──
@@ -245,7 +251,12 @@ Rules:
 - If a fix introduced a new inconsistency, mark the original "regressed" and add the new issue to regressions.
 - Delta-scan: for each changed file, check naming/count/coverage alignment with adjacent artifacts.
 - Evidence-or-bust: no "looks fixed" — quote the specific line or section that proves resolution.`,
-      { label: `verify:round-${round}`, phase: "Verify", schema: VERDICT_SCHEMA }
+      {
+        label: `verify:round-${round}`,
+        phase: "Verify",
+        schema: VERDICT_SCHEMA,
+        model: MODELS.verifier
+      }
     );
 
     if (!verification) {
@@ -328,7 +339,8 @@ Each gap needs: id (SA-1...), severity (P0/P1), title, evidence (quote the desig
       {
         label: `self-audit:round-${round}`,
         phase: "Verify",
-        schema: SELF_AUDIT_SCHEMA
+        schema: SELF_AUDIT_SCHEMA,
+        model: MODELS.reviewer
       }
     );
 
